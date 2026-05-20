@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.NVarChar(36)
+  email           String    @unique @db.NVarChar(255)
+  password        String    @db.NVarChar(255)
+  firstName       String    @db.NVarChar(100)
+  lastName        String    @db.NVarChar(100)
+  phone           String?   @db.NVarChar(20)
+  avatar          String?   @db.NVarChar(500)
+  role            String    @default("EMPLOYEE") @db.NVarChar(20)
+  department      String?   @db.NVarChar(100)
+  designation     String?   @db.NVarChar(100)
+  isActive        Boolean   @default(true)
+  isDeleted       Boolean   @default(false)
+  lastLoginAt     DateTime? @db.DateTime2
+  refreshToken    String?   @db.NVarChar(500)
+  resetToken      String?   @db.NVarChar(500)
+  resetTokenExp   DateTime? @db.DateTime2
+  createdAt       DateTime  @default(now()) @db.DateTime2
+  updatedAt       DateTime  @updatedAt @db.DateTime2
+  createdBy       String?   @db.NVarChar(36)
+  updatedBy       String?   @db.NVarChar(36)
+
+  assignedTasks     Task[]          @relation("TaskAssignee")
+  createdTasks      Task[]          @relation("TaskCreator")
+  comments          TaskComment[]
+  expenses          Expense[]       @relation("ExpenseOwner")
+  expensesApproved  Expense[]       @relation("ExpenseApprover")
+  notifications     Notification[]
+  projectAssignees  ProjectMember[]
+  managedProjects   Project[]       @relation("ProjectManager")
+  createdProjects   Project[]       @relation("ProjectCreator")
+  auditLogs         AuditLog[]
+
+  @@map("Users")
+}
+
+model Project {
+  id          String    @id @default(uuid()) @db.NVarChar(36)
+  name        String    @db.NVarChar(200)
+  description String?   @db.NVarChar(2000)
+  status      String    @default("PLANNING") @db.NVarChar(20)
+  startDate   DateTime? @db.Date
+  endDate     DateTime? @db.Date
+  budget      Decimal?  @db.Decimal(18, 2)
+  isDeleted   Boolean   @default(false)
+  createdAt   DateTime  @default(now()) @db.DateTime2
+  updatedAt   DateTime  @updatedAt @db.DateTime2
+  createdBy   String?   @db.NVarChar(36)
+  updatedBy   String?   @db.NVarChar(36)
+  managerId   String?   @db.NVarChar(36)
+
+  manager   User?            @relation("ProjectManager", fields: [managerId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  creator   User?            @relation("ProjectCreator", fields: [createdBy], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  tasks     Task[]
+  members   ProjectMember[]
+  expenses  Expense[]
+
+  @@map("Projects")
+}
+
+model ProjectMember {
+  id        String   @id @default(uuid()) @db.NVarChar(36)
+  projectId String   @db.NVarChar(36)
+  userId    String   @db.NVarChar(36)
+  role      String   @default("MEMBER") @db.NVarChar(20)
+  createdAt DateTime @default(now()) @db.DateTime2
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user    User    @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([projectId, userId])
+  @@map("ProjectMembers")
+}
+
+model Task {
+  id             String    @id @default(uuid()) @db.NVarChar(36)
+  title          String    @db.NVarChar(300)
+  description    String?   @db.NVarChar(4000)
+  status         String    @default("TODO") @db.NVarChar(20)
+  priority       String    @default("MEDIUM") @db.NVarChar(20)
+  dueDate        DateTime? @db.DateTime2
+  estimatedHours Decimal?  @db.Decimal(8, 2)
+  actualHours    Decimal?  @db.Decimal(8, 2)
+  projectId      String?   @db.NVarChar(36)
+  assigneeId     String?   @db.NVarChar(36)
+  isDeleted      Boolean   @default(false)
+  createdAt      DateTime  @default(now()) @db.DateTime2
+  updatedAt      DateTime  @updatedAt @db.DateTime2
+  createdBy      String?   @db.NVarChar(36)
+  updatedBy      String?   @db.NVarChar(36)
+
+  project  Project?      @relation(fields: [projectId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  assignee User?         @relation("TaskAssignee", fields: [assigneeId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  creator  User?         @relation("TaskCreator", fields: [createdBy], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  comments TaskComment[]
+  expenses Expense[]
+
+  @@index([assigneeId])
+  @@index([projectId])
+  @@index([status])
+  @@map("Tasks")
+}
+
+model TaskComment {
+  id        String   @id @default(uuid()) @db.NVarChar(36)
+  taskId    String   @db.NVarChar(36)
+  userId    String   @db.NVarChar(36)
+  comment   String   @db.NVarChar(2000)
+  createdAt DateTime @default(now()) @db.DateTime2
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user User @relation(fields: [userId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+
+  @@map("TaskComments")
+}
+
+model Expense {
+  id              String    @id @default(uuid()) @db.NVarChar(36)
+  title           String    @db.NVarChar(200)
+  description     String?   @db.NVarChar(2000)
+  amount          Decimal   @db.Decimal(18, 2)
+  category        String    @db.NVarChar(50)
+  status          String    @default("PENDING") @db.NVarChar(20)
+  expenseDate     DateTime  @db.Date
+  billFile        String?   @db.NVarChar(500)
+  projectId       String?   @db.NVarChar(36)
+  taskId          String?   @db.NVarChar(36)
+  userId          String    @db.NVarChar(36)
+  approvedBy      String?   @db.NVarChar(36)
+  approvedAt      DateTime? @db.DateTime2
+  rejectionReason String?   @db.NVarChar(500)
+  isDeleted       Boolean   @default(false)
+  createdAt       DateTime  @default(now()) @db.DateTime2
+  updatedAt       DateTime  @updatedAt @db.DateTime2
+  createdBy       String?   @db.NVarChar(36)
+  updatedBy       String?   @db.NVarChar(36)
+
+  project  Project? @relation(fields: [projectId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  task     Task?    @relation(fields: [taskId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  user     User     @relation("ExpenseOwner", fields: [userId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+  approver User?    @relation("ExpenseApprover", fields: [approvedBy], references: [id], onUpdate: NoAction, onDelete: NoAction)
+
+  @@index([userId])
+  @@index([status])
+  @@index([category])
+  @@map("Expenses")
+}
+
+model Notification {
+  id            String   @id @default(uuid()) @db.NVarChar(36)
+  userId        String   @db.NVarChar(36)
+  type          String   @db.NVarChar(50)
+  title         String   @db.NVarChar(300)
+  message       String   @db.NVarChar(2000)
+  referenceId   String?  @db.NVarChar(36)
+  referenceType String?  @db.NVarChar(20)
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now()) @db.DateTime2
+
+  user User @relation(fields: [userId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+
+  @@index([userId, isRead])
+  @@map("Notifications")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.NVarChar(36)
+  userId    String?  @db.NVarChar(36)
+  action    String   @db.NVarChar(100)
+  entity    String   @db.NVarChar(50)
+  entityId  String?  @db.NVarChar(36)
+  oldValues String?  @db.NVarChar(4000)
+  newValues String?  @db.NVarChar(4000)
+  ipAddress String?  @db.NVarChar(45)
+  userAgent String?  @db.NVarChar(500)
+  createdAt DateTime @default(now()) @db.DateTime2
+
+  user User? @relation(fields: [userId], references: [id], onUpdate: NoAction, onDelete: NoAction)
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([action])
+  @@map("AuditLogs")
+}

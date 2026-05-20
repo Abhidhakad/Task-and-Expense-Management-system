@@ -1,0 +1,79 @@
+# dependencies
+
+node_modules/
+
+# build files
+
+dist/
+build/
+
+# logs
+
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# environment variables
+
+.env
+.env.*
+!.env.example
+
+# OS files
+
+.DS_Store
+Thumbs.db
+
+# IDE files
+
+.vscode/
+.idea/
+
+# cache
+
+.cache/
+.parcel-cache/
+
+# vite
+
+vite.config.ts.timestamp-*
+
+# prisma
+
+prisma/dev.db
+prisma/dev.db-journal
+
+# uploads
+
+uploads/
+
+# coverage
+
+coverage/
+
+# temporary files
+
+tmp/
+temp/
+
+# Tailwind
+
+.tailwindcss/
+
+# React
+
+.eslintcache
+
+# generated files
+
+*.tsbuildinfo
+
+# package lock files (optional)
+
+# package-lock.json
+
+# yarn.lock
+
+# pnpm-lock.yaml
